@@ -1,1 +1,57 @@
 # Decision log — Weather Dashboard (Task 1)
+
+## 2026-12-13 — State tool for the saved-locations collection
+
+- **Did:** Chose the state tool for the saved-locations collection with its per-item fetch lifecycle (Feature 4 + Feature 6). No code written yet.
+- **Options considered:** `useState` holding `SavedLocation[]` with updater functions vs `useReducer` with an explicit action set (`add`, `remove`, `refetchStarted`, `refetchSucceeded`, `refetchFailed`). Criteria weighed: number and consistency of per-item transitions, multi-step updates keyed by `id`, whether the update logic can be unit-tested without React. Reading pointed to: `docs/hooks.md` → Basic Hooks (`useState`) and Advanced Hooks (`useReducer`), `docs/README.md` decision map.
+- **Decision & justification:** `useState` — in the student's words: "легкий доступ и легкое изменение".
+- **Concepts explained:** `useState` vs `useReducer` — where the update rules live, that both trigger re-render, `setPrev(prev => …)` vs `dispatch(action)`, and that a reducer must stay pure to be testable.
+- **TODO:** Revisit the state tool if the per-item `status` transitions get tangled once refetch is wired up. Open decisions: component decomposition, Error Boundary design, testing strategy, custom-hook boundary, `useEffect` cleanup.
+
+## 2026-12-13 — Revised: state tool for the saved-locations collection → `useReducer`
+
+- **Did:** Revisited the previous entry before any code existed; the student changed the choice to `useReducer` and gave their own reasoning.
+- **Options considered:** the same two as above — `useState` with `setLocations(prev => prev.map(…))` spread across event handlers vs `useReducer` with a pure reducer driven by `dispatch`.
+- **Decision & justification:** `useReducer` — in the student's words: the collection is a nested structure; refetching one city means walking the array with `.map()`, finding the item by `id` and updating `status`, `weather` and `error` together. With `useState` that grows into bulky `setLocations(prev => prev.map(…))` updaters scattered over several handlers, and Feature 8 explicitly requires the update logic to stay pure and testable, which a reducer already is.
+- **Concepts explained:** what changes when the same transition is expressed as an action + reducer; that a reducer still returns a new array via `.map()` — the gain is one place for the transitions, not less code; that the reducer must stay pure (no fetching, no `Date.now()` inside).
+- **TODO:** Component decomposition still open — blocks on screen and where search text / units state live.
+
+## 2026-12-13 — Component decomposition & data flow (plan, no code yet)
+
+- **Did:** Agreed the block map and data flow before coding: `App` (owner of collection + current search), header with the Error Boundary test trigger, `SearchBar` (controlled city input, units selector, Search button), `WeatherCard` (hint / loading / error / success, Save button), `SavedLocations` (list + empty state), `SavedLocationItem` (per-item units, cached temp, `fetchedAt`, own loading/error, Refetch + Remove), `ErrorBoundary` fallback.
+- **Options considered:** (1) units + submitted query in `App` vs inside `SearchBar`; (2) fetch owned by `App` vs by `WeatherCard` / by `SavedLocationItem`; (3) refetch driven by an effect in `App` watching `status === 'loading'` vs an effect inside the item that cleans up on unmount. Criteria: single source of truth, who reads the value, how much network mocking a component test would need, how the cleanup on unmount works.
+- **Decision & justification:** units + submitted search parameters live in `App`, the draft input text may stay in `SearchBar`; fetching lives in `App`. In the student's words: `SearchBar` stays a "dumb" UI component that just calls `onSearch(city, units)`, which is easier to test, and keeping the request in `App` avoids pushing the loaded data back up through a callback when the city is saved. Refetch: chosen as an effect in `App` reacting to `status === 'loading'`, accepting that the item could own its own effect and get cleanup on unmount for free, but that would make the list item know about the API.
+- **Concepts explained:** deriving screen blocks from user actions; per-item `units` must not follow the current selector; "dumb" presentational component vs owning a fetch.
+- **TODO:** Guard against duplicate refetch requests (effect re-runs when the collection changes); behaviour on pressing Search twice with the same city; where `useLocalStorage` sits in this flow (Feature 5); where the Error Boundary boundary actually passes.
+
+## 2026-12-13 — Revised: `units` state placement → local to `SearchBar`
+
+- **Did:** Confirmed the deviation from the earlier data-flow plan: `units` stays local to `SearchBar`; `App` receives them only through `onSearch(city, units)`. The code already worked this way, so no change was needed — only the decision record was corrected.
+- **Options considered:** local state in `SearchBar` vs lifted to `App` with `units` + `onUnitsChange` props. Criteria weighed: who reads the value and when, how many components write it, what happens if units are needed outside the bar, re-render cost while toggling before submit, and testability of `SearchBar` in isolation. Reading pointed to: [React — Sharing State Between Components](https://react.dev/learn/sharing-state-between-components), [Kent C. Dodds — State Colocation Will Make Your React App Faster](https://kentcdodds.com/blog/state-colocation-will-make-your-react-app-faster), `docs/hooks.md` → Basic Hooks (`useState`).
+- **Decision & justification:** local to `SearchBar` — in the student's words: `App` and `WeatherCard` only need the units of the submitted request (they arrive via `onSearch`), saved cities keep their own `units` independently, and local state avoids extra `App` re-renders while toggling the select before submit.
+- **Concepts explained:** the state-colocation rule of thumb (lift only when a second consumer appears); `FormEvent` is deprecated in `@types/react` 19.3 — use `SubmitEvent<HTMLFormElement>` for form submit handlers.
+- **TODO:** Lift `units` to `App` if they ever need to be shown outside `SearchBar`. Next: wire `SearchBar` into `App`, update the smoke test, keep lint/format/`tsc` clean.
+
+## 2026-12-13 — Feature 2: app shell, controlled search bar, units selector
+
+- **Did:** Built `SearchBar` — controlled city input, units `<select>`, submit button disabled while the field is empty, trimmed input, empty input ignored. Wired it into `App`, which stores the submitted `{ city, units }` in `useState` and shows it as a temporary line until the weather card exists. Added base styles (`src/index.css`: reset + typography) and layout (`src/App.css`: container, flex search bar, card blocks).
+- **Options considered:** units local to `SearchBar` vs lifted to `App` (decided in the entry above); one stylesheet vs split into base (`index.css`) and layout (`App.css`).
+- **Decision & justification:** units stay local to `SearchBar` (see above); the stylesheet split is a mechanical choice — base rules for the document, layout rules for the app.
+- **Concepts explained:** hooks must be called inside a component — a module-scope `useState` throws "Invalid hook call" and `react-hooks/rules-of-hooks` catches it; `FormEvent` is deprecated in these types, `SubmitEvent<HTMLFormElement>` replaces it; a CSS rule only applies when the class actually exists in the JSX; `box-sizing: border-box` and `body { margin: 0 }` as the usual base.
+- **TODO:** `e.target.value as Units` is still an unchecked cast — replace with a type guard; the `disabled` prop on `SearchBar` is not passed by anyone yet.
+
+## 2026-12-13 — `disabled` prop on `SearchBar` kept for the loading state
+
+- **Did:** Decided what to do with the currently unused `disabled` prop.
+- **Options considered:** remove it until it is actually needed (YAGNI) vs keep it and use it to block a second search while a request is in flight.
+- **Decision & justification:** keep it — in the student's words: they plan to block a repeated search while loading.
+- **Concepts explained:** the loading state doubling as a UI lock against double submits; why an unused prop is a code smell until a consumer exists.
+- **TODO:** Pass `disabled` from `App` once Feature 3 introduces the loading state.
+
+## 2026-12-13 — Keeping `SearchBar` under the function-length lint limit
+
+- **Did:** Fixed the units handler wiring (`onChange={handleUnitsChange}` on the `<select>`, `onSubmit={handleSubmit}` on the form) and removed the blank separator lines inside `SearchBar`, taking the component body from 53 to 46 lines. `oxfmt` additionally fixed the indentation of the `handleUnitsChange` closing brace.
+- **Options considered:** remove blank lines inside the function; split into a stateful `SearchBar` plus a small presentational fields component; raise `max-lines-per-function` in `.oxlintrc.json`. Criteria: keeping each screen readable without comments, and keeping the component testable in isolation for Feature 8.
+- **Decision & justification:** removed the blank lines — in the student's choice, the smallest change that satisfies the limit while keeping a single component.
+- **Concepts explained:** `max-lines-per-function` counts blank lines as well; rendering `<option>`s from the `UNITS` array with `key`; why a form-level `onChange` handler is typed `HTMLFormElement` and does not accept a `ChangeEvent<HTMLSelectElement>` (TS2322); that replacing an inline arrow with a named handler leaves nothing behind to delete.
+- **TODO:** If `SearchBar` grows again (units options map, `disabled` plumbing), split the component instead of deleting more structure.

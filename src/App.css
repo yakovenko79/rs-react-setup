@@ -1,0 +1,32 @@
+.app {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+
+.search-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 16px;
+  margin-bottom: 24px;
+  background: #fff;
+  border-radius: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 220px;
+}
+
+.current-weather,
+.saved-locations {
+  min-height: 96px;
+  padding: 16px;
+  margin-bottom: 24px;
+  background: #fff;
+  border-radius: 12px;
+}
