@@ -55,3 +55,11 @@
 - **Decision & justification:** removed the blank lines — in the student's choice, the smallest change that satisfies the limit while keeping a single component.
 - **Concepts explained:** `max-lines-per-function` counts blank lines as well; rendering `<option>`s from the `UNITS` array with `key`; why a form-level `onChange` handler is typed `HTMLFormElement` and does not accept a `ChangeEvent<HTMLSelectElement>` (TS2322); that replacing an inline arrow with a named handler leaves nothing behind to delete.
 - **TODO:** If `SearchBar` grows again (units options map, `disabled` plumbing), split the component instead of deleting more structure.
+
+## 2026-12-13 — Units conversion and the data kept from the API
+
+- **Did:** Settled where Celsius→Fahrenheit happens, and inspected both Open-Meteo responses to fix which fields the app keeps. Screen checked: header, city input, units select, disabled Search button, "Enter a city to see the weather" hint.
+- **Options considered:** request the forecast in the target units; always store Celsius and convert when rendering; convert at save time. Criteria: one stored representation, no double conversion, one formatter reused by both cards, and the fixed `SavedLocation.tempC` field in `docs/TASK.md`.
+- **Decision & justification:** store Celsius only and convert for display in a single pure helper (`formatTemp(tempC, units)`) used by `WeatherCard` and `SavedLocationItem` — in the student's words: the API already answers in °C so the response maps straight into `tempC`; requesting °F would force an °F→°C conversion on save and a °C→°F conversion again on render.
+- **Concepts explained:** the fixed field name `tempC` decides the storage unit; display-time conversion keeps a single representation in state and a single function to unit-test; `current_units` in the response confirms the API's own unit.
+- **TODO:** Fields kept from the API: `name`, `latitude`, `longitude`, `current.temperature_2m`, `current.weather_code`. Next decision: one composed fetch function vs two functions (geocode + forecast) composed in the effect.
