@@ -3,9 +3,11 @@ import { formatTemp, getWeatherDescription } from '../utils/weatherFormat';
 
 interface WeatherCardProps {
   state: SearchState;
+  onSave?: () => void;
+  isSaved?: boolean;
 }
 
-export function WeatherCard({ state }: WeatherCardProps) {
+export function WeatherCard({ state, onSave, isSaved = false }: WeatherCardProps) {
   if (state.status === 'idle') {
     return <p>Enter a city to see the weather</p>;
   }
@@ -25,6 +27,11 @@ export function WeatherCard({ state }: WeatherCardProps) {
       <h2>{name}</h2>
       <p className="weather-temp">{formatTemp(tempC, units)}</p>
       <p className="weather-desc">{getWeatherDescription(code)}</p>
+      {onSave && (
+        <button type="button" onClick={onSave} disabled={isSaved}>
+          {isSaved ? 'Saved' : 'Save'}
+        </button>
+      )}
     </article>
   );
 }

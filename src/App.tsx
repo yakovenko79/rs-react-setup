@@ -1,7 +1,9 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { fetchCurrentWeather, geocodeCity, getWeatherErrorMessage } from './api/weather';
+import { SavedLocations } from './components/SavedLocations';
 import { SearchBar } from './components/SearchBar';
 import { WeatherCard } from './components/WeatherCard';
+import { useSavedLocations } from './hooks/useSavedLocations';
 import type { SearchState, Units } from './types';
 import './App.css';
 
@@ -53,10 +55,7 @@ const loadWeather = async (
 export function App() {
   const [search, setSearch] = useState<{ city: string; units: Units } | null>(null);
   const [searchState, setSearchState] = useState<SearchState>({ status: 'idle' });
-
-  const handleSearch = (city: string, units: Units) => {
-    setSearch({ city, units });
-  };
+  const { locations, isSaved, addLocation, refetchLocation, removeLocation } = useSavedLocations();
 
   useEffect(() => {
     if (!search) {
@@ -64,7 +63,6 @@ export function App() {
     }
 
     const controller = new AbortController();
-
     void loadWeather(search, controller.signal, setSearchState);
 
     return () => {
@@ -72,14 +70,23 @@ export function App() {
     };
   }, [search]);
 
+  const currentData = searchState.status === 'success' ? searchState.data : null;
+
   return (
     <main className="app">
       <h1>Weather Dashboard</h1>
-      <SearchBar onSearch={handleSearch} disabled={searchState.status === 'loading'} />
+      <SearchBar
+        onSearch={(city, units) => setSearch({ city, units })}
+        disabled={searchState.status === 'loading'}
+      />
       <section className="current-weather" aria-label="Current weather">
-        <WeatherCard state={searchState} />
+        <WeatherCard
+          state={searchState}
+          onSave={currentData ? () => addLocation(currentData) : undefined}
+          isSaved={currentData ? isSaved(currentData) : false}
+        />
       </section>
-      <section className="saved-locations" aria-label="Saved locations"></section>
+      <SavedLocations locations={locations} onRefetch={refetchLocation} onRemove={removeLocation} />
     </main>
   );
 }
