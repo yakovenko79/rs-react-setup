@@ -1,3 +1,4 @@
+import { isUnits } from '../types';
 import type {
   CurrentWeatherData,
   GeoLocation,
@@ -88,4 +89,57 @@ export const savedLocationsReducer = (
     default:
       return assertNever(action);
   }
+};
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const parseWeather = (value: unknown): CurrentWeatherData | undefined => {
+  if (!isRecord(value)) {
+    return undefined;
+  }
+  if (
+    typeof value.tempC === 'number' &&
+    typeof value.code === 'number' &&
+    typeof value.fetchedAt === 'number'
+  ) {
+    return { tempC: value.tempC, code: value.code, fetchedAt: value.fetchedAt };
+  }
+  return undefined;
+};
+
+const parseSavedLocationItem = (value: unknown): SavedLocation | null => {
+  if (!isRecord(value)) {
+    return null;
+  }
+  if (
+    typeof value.id !== 'string' ||
+    typeof value.name !== 'string' ||
+    typeof value.latitude !== 'number' ||
+    typeof value.longitude !== 'number' ||
+    !isUnits(value.units)
+  ) {
+    return null;
+  }
+
+  const weather = parseWeather(value.weather);
+  return {
+    id: value.id,
+    name: value.name,
+    latitude: value.latitude,
+    longitude: value.longitude,
+    units: value.units,
+    weather,
+    status: weather ? 'success' : 'idle',
+  };
+};
+
+export const parseSavedLocations = (raw: unknown): SavedLocation[] => {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+
+  return raw
+    .map((item) => parseSavedLocationItem(item))
+    .filter((item): item is SavedLocation => item !== null);
 };
