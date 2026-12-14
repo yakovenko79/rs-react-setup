@@ -95,3 +95,11 @@
 - **Decision & justification:** A — chosen by the student; no reason given yet. Justification still owed.
 - **Concepts explained:** lint warnings also fail the course CI, so they are blockers; the difference between a helper function and a custom hook (a hook may call hooks and its name must start with `use`); `Dispatch<SetStateAction<SearchState>>` as the type of the state setter when it is passed into a helper.
 - **TODO:** Implement the extraction; the success state in `App` is still a plain `… : …°C (units)` line instead of `WeatherCard`.
+
+## 2026-12-14 — Feature 3 UI: `WeatherCard`, WMO description, formatting helpers
+
+- **Did:** Chose the shape of the current-weather UI and the helpers behind it; the request pipeline itself is already in place (`loadWeather` at module scope, `useEffect` with `AbortController`).
+- **Options considered:** `WeatherCard` props — the whole `SearchState` vs individual `data` / `message` props decided in `App`; weather-description scope — full WMO table vs main groups plus an unknown fallback; location of the formatting helpers — API layer vs component vs a `utils` module.
+- **Decision & justification:** `state: SearchState` — in the student's words: the card should own the visual representation of all four states so `App` JSX does not grow, and a unit test can render `<WeatherCard state={…} />` with four state objects and check the text. Description — main WMO groups plus `'Unknown weather'`: about 25 lines of plain code, and the user always gets a meaningful text. Helpers — `src/utils/weatherFormat.ts` with `formatTemp(tempC, units)` and `getWeatherDescription(code)`, because formatting is neither network nor a component concern, is pure, reusable in `SavedLocationItem`, and testable on its own.
+- **Concepts explained:** range checks over WMO codes; `Math.round((tempC * 9) / 5 + 32)` for Fahrenheit; early `return`s narrowing the union so `state.data` is reachable only in the `success` branch; `role="alert"` for errors and why a loading indicator may want `role="status"`.
+- **TODO:** Implement the files and wire `<WeatherCard state={searchState} />` in `App`; review noted that WMO codes `1–3` are three different conditions (mainly clear / partly cloudy / overcast) and the generic label may be too coarse.

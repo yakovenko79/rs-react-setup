@@ -1,6 +1,7 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { fetchCurrentWeather, geocodeCity, getWeatherErrorMessage } from './api/weather';
 import { SearchBar } from './components/SearchBar';
+import { WeatherCard } from './components/WeatherCard';
 import type { SearchState, Units } from './types';
 import './App.css';
 
@@ -76,14 +77,7 @@ export function App() {
       <h1>Weather Dashboard</h1>
       <SearchBar onSearch={handleSearch} disabled={searchState.status === 'loading'} />
       <section className="current-weather" aria-label="Current weather">
-        {searchState.status === 'idle' && <p>Enter a city to see the weather</p>}
-        {searchState.status === 'loading' && <p>Loading...</p>}
-        {searchState.status === 'error' && <p role="alert">{searchState.message}</p>}
-        {searchState.status === 'success' && (
-          <p>
-            {searchState.data.name}: {searchState.data.tempC}°C ({searchState.data.units})
-          </p>
-        )}
+        <WeatherCard state={searchState} />
       </section>
       <section className="saved-locations" aria-label="Saved locations"></section>
     </main>
