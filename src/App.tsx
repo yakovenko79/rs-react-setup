@@ -1,5 +1,7 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { fetchCurrentWeather, geocodeCity, getWeatherErrorMessage } from './api/weather';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { ErrorTrigger } from './components/ErrorTrigger';
 import { SavedLocations } from './components/SavedLocations';
 import { SearchBar } from './components/SearchBar';
 import { WeatherCard } from './components/WeatherCard';
@@ -79,14 +81,21 @@ export function App() {
         onSearch={(city, units) => setSearch({ city, units })}
         disabled={searchState.status === 'loading'}
       />
-      <section className="current-weather" aria-label="Current weather">
-        <WeatherCard
-          state={searchState}
-          onSave={currentData ? () => addLocation(currentData) : undefined}
-          isSaved={currentData ? isSaved(currentData) : false}
+      <ErrorBoundary>
+        <section className="current-weather" aria-label="Current weather">
+          <WeatherCard
+            state={searchState}
+            onSave={currentData ? () => addLocation(currentData) : undefined}
+            isSaved={currentData ? isSaved(currentData) : false}
+          />
+        </section>
+        <SavedLocations
+          locations={locations}
+          onRefetch={refetchLocation}
+          onRemove={removeLocation}
         />
-      </section>
-      <SavedLocations locations={locations} onRefetch={refetchLocation} onRemove={removeLocation} />
+        <ErrorTrigger />
+      </ErrorBoundary>
     </main>
   );
 }

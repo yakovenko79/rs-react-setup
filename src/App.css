@@ -54,3 +54,21 @@
   margin: 0;
   color: #57606a;
 }
+
+.error-fallback {
+  margin-top: 1.5rem;
+  padding: 1.5rem;
+  border: 1px solid #cf222e;
+  border-radius: 8px;
+  background-color: #ffebe9;
+  color: #24292f;
+}
+
+.error-fallback h2 {
+  margin: 0 0 0.5rem;
+  color: #cf222e;
+}
+
+.error-trigger {
+  margin-top: 2rem;
+}
