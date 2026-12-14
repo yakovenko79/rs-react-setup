@@ -63,3 +63,35 @@
 - **Decision & justification:** store Celsius only and convert for display in a single pure helper (`formatTemp(tempC, units)`) used by `WeatherCard` and `SavedLocationItem` — in the student's words: the API already answers in °C so the response maps straight into `tempC`; requesting °F would force an °F→°C conversion on save and a °C→°F conversion again on render.
 - **Concepts explained:** the fixed field name `tempC` decides the storage unit; display-time conversion keeps a single representation in state and a single function to unit-test; `current_units` in the response confirms the API's own unit.
 - **TODO:** Fields kept from the API: `name`, `latitude`, `longitude`, `current.temperature_2m`, `current.weather_code`. Next decision: one composed fetch function vs two functions (geocode + forecast) composed in the effect.
+
+## 2026-12-13 — Fetch layer split into `geocodeCity` + `fetchCurrentWeather`
+
+- **Did:** Chose the structure of the API layer before writing it: two small functions instead of one composed `searchWeather`.
+- **Options considered:** one composed `searchWeather(city, signal)` vs two functions `geocodeCity(city, signal)` and `fetchCurrentWeather(lat, lon, signal)` composed by the caller. Criteria: reuse for the per-item refetch (`SavedLocation` already stores coordinates), telling "city not found" apart from a network failure, one fetch mock per test, and where the abort signal lives.
+- **Decision & justification:** two functions — in the student's words: the Feature 4 refetch can reuse `fetchCurrentWeather(lat, lon, signal)` directly with no duplicated forecast request and no extra geocoding, and splitting the steps allows testing each one with a single fetch mock and handling an empty geocoding `results` separately from a network failure.
+- **Concepts explained:** the two requests form a sequential pipeline, so the abort signal has to be threaded through both steps and both must check it.
+- **TODO:** Type layer — raw API response types vs clean domain types; how `response.json()` (unknown/any) becomes a domain type; how a function signals "city not found".
+
+## 2026-12-13 — Runtime validation and result unions for the API layer
+
+- **Did:** Chose how untyped JSON becomes a domain type, how the API layer reports failures, and sketched the type layer (raw response types + domain types + `ApiResult<T>`).
+- **Options considered:** (a) `as` cast vs type guards over `unknown` at the boundary; (b) `throw` vs returning `null` vs a discriminated union over the four outcomes (ok / not-found / network / aborted).
+- **Decision & justification:** type guards — in the student's words: the project forbids `any` and unsafe casts, and `fetchCurrentWeather` will be called from both search and refetch, so two 10–15 line guards are cheaper than chasing `undefined` in the UI if Open-Meteo answers with an error object. Discriminated union — in the student's words: there are at least four outcomes, the union forces the compiler to check each branch, and unlike `throw` there is no guessing inside `catch (err: unknown)` and no loss of the reason; unlike `null` the reason survives, and `aborted` is distinguished so it can be ignored instead of shown.
+- **Concepts explained:** `response.json()` carries no type information at runtime; a guard narrows `unknown` so the domain type is proven, not asserted; `AbortError` is a normal outcome of a cancelled request.
+- **TODO:** `Units` / `UNITS` / `isUnits` already live in `src/types.ts` — the new `src/types/weather.ts` must not redeclare `Units`; the file-vs-folder ambiguity (`src/types.ts` and `src/types/`) needs a decision; whether `WeatherResult` should carry `units` at all.
+
+## 2026-12-14 — API layer implemented; `SearchState` as a discriminated union
+
+- **Did:** Moved `Units` / `UNITS` / `isUnits` into `src/types/index.ts` and the weather types into `src/types/weather.ts` (old `src/types.ts` removed). Implemented `src/api/weather.ts`: `isRecord` helper (rejects arrays), `isAbortError`, `isGeoResponse` (rejects `{ error: true }`), `isForecastResponse`, `geocodeCity(city, signal)` and `fetchCurrentWeather(lat, lon, signal)` returning `ApiResult`; `response.ok` checked before `json()`, `not-found` / `invalid-response` / `network` / `aborted` distinguished, `encodeURIComponent` on the city, `fetchedAt: Date.now()`. Fixed both API endpoint URLs.
+- **Options considered:** how `App` stores the current search — (1) a discriminated union on `status` (`idle | loading | success | error` with `data` / `message` only on their branches), (2) separate `useState`s for `status`, `data`, `error`. Criteria: impossible states, number of checks inside the effect, testability.
+- **Decision & justification:** discriminated union — in the student's words: it guarantees at the type level that `data` exists only when `status === 'success'` and `message` only when `status === 'error'`, so "success with empty data" or a forgotten stale error after a new search cannot happen.
+- **Concepts explained:** a type guard is a runtime proof narrowed for the compiler; `response.ok` must be checked before `json()`; `AbortError` is a cancellation, not a network failure; the two API endpoints live on different subdomains; URL segments must be encoded.
+- **TODO:** `App` still stores only `{ city, units }` and shows a placeholder line — the effect, the four states and `WeatherCard` are next. Open: whether `WeatherResult.units` duplicates the units already passed up from `SearchBar`.
+
+## 2026-12-14 — Shortening `App`: split inside the component file (option A)
+
+- **Did:** Chose how to satisfy the `max-lines-per-function` limit: keep the request logic in `App.tsx`, but move `loadWeather` out of the component into a top-level helper function.
+- **Options considered:** (A) top-level helper functions in `App.tsx`; (B) a custom hook `useCurrentWeather`; (C) raising `max-lines-per-function` in `.oxlintrc.json`. Criteria: how many lines remain in `App`, whether the request logic can be tested without rendering the whole app, premature abstraction, and reviewer-visible config weakening.
+- **Decision & justification:** A — chosen by the student; no reason given yet. Justification still owed.
+- **Concepts explained:** lint warnings also fail the course CI, so they are blockers; the difference between a helper function and a custom hook (a hook may call hooks and its name must start with `use`); `Dispatch<SetStateAction<SearchState>>` as the type of the state setter when it is passed into a helper.
+- **TODO:** Implement the extraction; the success state in `App` is still a plain `… : …°C (units)` line instead of `WeatherCard`.
