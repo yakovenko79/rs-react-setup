@@ -167,3 +167,11 @@
 - **Decision & justification:** implemented per the logged design.
 - **Concepts explained:** why `state`/`componentDidCatch`/`render` carry `override`; `getDerivedStateFromError` is static and only flips state, `componentDidCatch` is the side-effect place; a keyed `Fragment` remounts the subtree; the trigger throws before `return`, so the error happens during render where the boundary can catch it.
 - **TODO:** Feature 8 — test strategy, tests for reducer/hooks/components/API, coverage thresholds; then deploy and PR.
+
+## 2026-12-14 — Feature 8: test strategy chosen
+
+- **Did:** Decided three things before writing tests: how the network is mocked, what is asserted, and where the test files live.
+- **Options considered:** network — `vi.stubGlobal('fetch', vi.fn())` vs MSW; assertions — user-visible behavior via roles/labels/text with `userEvent` vs CSS classes, state and `dispatch` calls; location — next to the source files vs `src/__tests__/`. Criteria: extra dependencies, ability to simulate every branch (bad status, empty `results`, invalid JSON, `AbortError`), tests surviving a layout refactor, consistency with the existing `App.test.tsx`, coverage `exclude` already ignores `**/*.test.{ts,tsx}`.
+- **Decision & justification:** fetch mock — in the student's words: no new dependencies and it allows simulating every branch of `geocodeCity` and `fetchCurrentWeather` (`ok: false`, empty `results`, invalid JSON, `AbortError`). Behavior — in the student's words: RTL queries by role and label (`getByRole`, `getByLabelText`, `getByText`) with `userEvent`, without binding to CSS classes or internals. Location — in the student's words: matches the existing `src/App.test.tsx`, makes a module's test easy to find, and test files are already excluded from coverage.
+- **Concepts explained:** `vi.stubGlobal` replaces a global for one test and must be undone in `afterEach`; RTL prefers accessible queries by role/label; pure functions (reducer, parsers, formatters) are tested by calling them directly with no React.
+- **TODO:** Write tests module by module, starting with `src/state/savedLocations.test.ts`; then API, `useLocalStorage`, components and `ErrorBoundary`; run `pnpm coverage` and meet the configured thresholds.

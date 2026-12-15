@@ -14,7 +14,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const isAbortError = (error: unknown): boolean =>
-  error instanceof Error && error.name === 'AbortError';
+  (error instanceof Error || error instanceof DOMException) && error.name === 'AbortError';
 
 export const getWeatherErrorMessage = (reason: FetchErrorReason): string => {
   switch (reason) {
