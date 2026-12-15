@@ -183,3 +183,11 @@
 - **Decision & justification:** implemented per the logged strategy.
 - **Concepts explained:** why a type-only file shows 0% and cannot be "covered"; `renderHook` + `act`/`waitFor` for hook lifecycle; capturing `AbortSignal` to prove cancellation; long `describe` blocks split to satisfy `max-lines-per-function`.
 - **TODO:** Deploy the app and put the live link into the PR description; open the PR from `functional-components_yakovenko79` into `functional-components`; wait for green CI.
+
+## 2026-12-15 — Deployment to GitHub Pages
+
+- **Did:** Chose the GitHub Pages setup for delivering the task: Vite `base: './'` (relative asset paths) and a GitHub Actions workflow that builds `dist` on push to `functional-components_yakovenko79` and deploys it with `actions/deploy-pages`.
+- **Options considered:** `base: '/rs-react-setup/'` vs `'./'` vs a command-conditional base; deploy via GitHub Actions vs a manually pushed `gh-pages` branch. Criteria: dev server should stay on the root path, no dependency on the repository name, no client-side routing in this task, automatic updates on push.
+- **Decision & justification:** relative base + Actions deployment — deployment plumbing, not a task design decision; every option satisfies the review as long as the published page loads, and this one is the least brittle.
+- **Concepts explained:** why a project-page URL on GitHub Pages needs a non-root base; Vite `base: './'` keeps dev at `/`; GitHub Pages must be enabled in repository settings with "Source: GitHub Actions"; the working branch has to be pushed under its own name (`git push -u origin functional-components_yakovenko79`), not into the task branch.
+- **TODO:** Enable Pages, verify the deployed URL (search, save, reload persistence, error-boundary trigger), then open the PR and add the live link.
